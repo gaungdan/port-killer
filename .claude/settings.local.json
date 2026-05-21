@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd /d/develop/python/port-killer && find . -type f -name \"*.py\" -o -name \"*.txt\" | sort)",
+      "Read(//d/d/develop/python/**)",
+      "Bash(pip install *)",
+      "Bash(python -c \"import customtkinter; import psutil; print\\('✓ 依赖检查通过'\\)\")",
+      "Bash(rm -rf build dist \"Port Killer Tool.spec\")",
+      "Bash(pyinstaller --onefile --windowed --name \"Port Killer Tool\" main.py)"
+    ]
+  }
+}
