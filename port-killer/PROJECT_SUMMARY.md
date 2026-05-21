@@ -92,7 +92,7 @@ build.bat
 pip install pyinstaller
 
 # 2. 打包
-pyinstaller --onefile --windowed --name "Port Killer Tool" main.py
+pyinstaller --onefile --windowed --icon=icon.ico --name "Port Killer Tool" main.py
 
 # 3. EXE 文件在 dist/ 目录
 ```
