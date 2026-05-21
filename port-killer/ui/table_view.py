@@ -82,9 +82,9 @@ class TableView(ctk.CTkFrame):
             "Yes" if port_info.is_spring_boot else "No",
         ]
 
-        widths = [80, 80, 120, 150, 100, 60, 80]
+        widths = [80, 80, 120, None, 100, 60, 80]
 
-        for text, width in zip(data, widths):
+        for i, (text, width) in enumerate(zip(data, widths)):
             label = ctk.CTkLabel(
                 row_frame,
                 text=text,
@@ -93,7 +93,10 @@ class TableView(ctk.CTkFrame):
                 width=width,
                 anchor="w",
             )
-            label.pack(side="left", padx=5, pady=5)
+            if width is None:
+                label.pack(side="left", padx=5, pady=5, fill="x", expand=True)
+            else:
+                label.pack(side="left", padx=5, pady=5)
 
         kill_btn = ctk.CTkButton(
             row_frame,
