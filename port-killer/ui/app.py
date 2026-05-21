@@ -260,7 +260,7 @@ class PortKillerApp(ctk.CTk):
                 else:
                     self.logger.info(f"端口 {port} 未被占用")
 
-            self.table_view.update_data(port_infos)
+            self.after(0, lambda: self.table_view.update_data(port_infos))
             self.logger.info("========== 刷新完成 ==========")
 
         except Exception as e:
@@ -302,7 +302,7 @@ class PortKillerApp(ctk.CTk):
                     f"Port: {service.port:5d} | PID: {service.pid:6d} | {jar_display}"
                 )
 
-            self.table_view.update_data(services)
+            self.after(0, lambda: self.table_view.update_data(services))
             self.logger.info("========== 扫描完成 ==========")
 
         except Exception as e:
@@ -363,7 +363,7 @@ class PortKillerApp(ctk.CTk):
             while self.auto_refresh_enabled:
                 try:
                     services = self.process_service.scan_java_services()
-                    self.table_view.update_data(services)
+                    self.after(0, lambda s=services: self.table_view.update_data(s))
                     time.sleep(5)
                 except Exception:
                     pass
@@ -391,7 +391,7 @@ class PortKillerApp(ctk.CTk):
     def _refresh_table(self):
         """刷新表格数据"""
         services = self.process_service.scan_java_services()
-        self.table_view.update_data(services)
+        self.after(0, lambda: self.table_view.update_data(services))
 
     def _on_clear_clicked(self):
         """Clear 按钮点击事件"""
