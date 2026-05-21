@@ -2,8 +2,9 @@
 端口服务模块
 负责端口查询、PID 提取和进程杀死逻辑
 """
-import re
-from typing import List, Set, Tuple
+from typing import List, Set, Optional
+from model.port_info import PortInfo
+from service.process_service import ProcessService
 from utils.cmd_utils import CommandExecutor
 
 
@@ -14,15 +15,7 @@ class PortService:
         self.killed_pids: Set[int] = set()
 
     def parse_ports(self, port_input: str) -> List[int]:
-        """
-        解析端口输入字符串
-
-        Args:
-            port_input: 端口输入，可以是 "9001" 或 "9001,9002,9003"
-
-        Returns:
-            端口号列表
-        """
+        """解析端口输入字符串"""
         ports = []
         try:
             for port_str in port_input.split(','):
@@ -33,36 +26,42 @@ class PortService:
             pass
         return ports
 
-    def query_port(self, port: int) -> Tuple[bool, str, int | None]:
-        """
-        查询端口占用情况
-
-        Args:
-            port: 端口号
-
-        Returns:
-            (是否占用, 输出信息, PID)
-        """
+    def query_port(self, port: int) -> PortInfo:
+        """查询端口占用情况，返回 PortInfo 对象"""
         returncode, stdout, stderr = CommandExecutor.execute_netstat(port)
 
+        port_info = PortInfo(port=port)
+
         if returncode != 0 or not stdout.strip():
-            return False, stdout if stdout else stderr, None
+            port_info.occupied = False
+            port_info.status = "UNOCCUPIED"
+            return port_info
 
         pid = self._extract_pid(stdout)
-        return True, stdout, pid
+        if pid is None:
+            port_info.occupied = False
+            port_info.status = "UNOCCUPIED"
+            return port_info
 
-    def _extract_pid(self, netstat_output: str) -> int | None:
-        """
-        从 netstat 输出中提取 PID
+        port_info.pid = pid
+        port_info.occupied = True
+        port_info.status = "LISTENING"
+        port_info.process_name = ProcessService.get_process_name(pid)
+        port_info.cmdline = ProcessService.get_process_cmdline(pid)
+        port_info.jar_name = self._extract_jar_name(port_info.cmdline)
+        port_info.create_time = ProcessService.get_process_create_time(pid)
+        port_info.is_java = ProcessService.is_java_process(pid)
+        port_info.is_spring_boot = ProcessService.is_spring_boot_process(pid)
 
-        Args:
-            netstat_output: netstat 命令输出
+        return port_info
 
-        Returns:
-            PID 或 None
-        """
+    def _extract_pid(self, netstat_output: str) -> Optional[int]:
+        """从 netstat 输出中提取 PID，只处理 LISTENING 状态"""
         lines = netstat_output.strip().split('\n')
         for line in lines:
+            if "LISTENING" not in line:
+                continue
+
             parts = line.split()
             if len(parts) >= 5:
                 try:
@@ -72,33 +71,20 @@ class PortService:
                     continue
         return None
 
-    def get_process_name(self, pid: int) -> str:
-        """
-        获取进程名称
+    def _extract_jar_name(self, cmdline: str) -> str:
+        """从命令行中提取 JAR 文件名"""
+        if not cmdline:
+            return ""
 
-        Args:
-            pid: 进程 ID
+        import re
+        match = re.search(r'-jar\s+(?:.*[/\\])?([^\s]+\.jar)', cmdline, re.IGNORECASE)
+        if match:
+            return match.group(1)
 
-        Returns:
-            进程名称
-        """
-        try:
-            import psutil
-            process = psutil.Process(pid)
-            return process.name()
-        except:
-            return "Unknown"
+        return ""
 
-    def kill_process(self, pid: int) -> Tuple[bool, str]:
-        """
-        杀死进程
-
-        Args:
-            pid: 进程 ID
-
-        Returns:
-            (是否成功, 消息)
-        """
+    def kill_process(self, pid: int) -> tuple[bool, str]:
+        """杀死进程"""
         if pid in self.killed_pids:
             return False, f"PID {pid} 已处理过，跳过重复杀死"
 
