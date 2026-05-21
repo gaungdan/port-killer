@@ -8,6 +8,7 @@ from model.port_info import PortInfo
 from utils.process_utils import (
     extract_jar_name,
     is_java_process,
+    is_dev_server_process,
     is_spring_boot_process,
     is_excluded_process,
 )
@@ -113,13 +114,14 @@ class ProcessService:
         扫描所有 Java 服务
 
         Returns:
-            Java 服务列表
+            Java 服务列表（按端口号排序，每个 PID 只保留最小端口）
         """
         services = []
         try:
             connections = psutil.net_connections()
             processed_pids = {}
             seen_pid_ports = set()
+            pid_ports_map = {}  # 记录每个 PID 的所有端口
 
             for conn in connections:
                 if conn.status != "LISTEN":
@@ -136,13 +138,21 @@ class ProcessService:
                     continue
                 seen_pid_ports.add((pid, port))
 
+                # 记录每个 PID 的所有端口
+                if pid not in pid_ports_map:
+                    pid_ports_map[pid] = []
+                pid_ports_map[pid].append(port)
+
                 try:
                     if pid not in processed_pids:
                         process = psutil.Process(pid)
                         process_name = process.name()
                         cmdline = " ".join(process.cmdline()) if process.cmdline() else ""
 
-                        if not is_java_process(process_name, cmdline):
+                        is_java = is_java_process(process_name, cmdline)
+                        is_dev_server = is_dev_server_process(process_name, cmdline)
+
+                        if not (is_java or is_dev_server):
                             processed_pids[pid] = None
                             continue
 
@@ -188,7 +198,21 @@ class ProcessService:
         except Exception:
             pass
 
-        return services
+        # 按端口号排序
+        services.sort(key=lambda x: x.port)
+
+        # 过滤：每个 PID 只保留最小的端口（主应用端口）
+        pid_min_port = {}
+        for service in services:
+            if service.pid not in pid_min_port:
+                pid_min_port[service.pid] = service.port
+            else:
+                pid_min_port[service.pid] = min(pid_min_port[service.pid], service.port)
+
+        # 只返回每个 PID 的最小端口
+        filtered_services = [s for s in services if s.port == pid_min_port[s.pid]]
+
+        return filtered_services
 
     @staticmethod
     def kill_all_java_services() -> tuple[int, int]:

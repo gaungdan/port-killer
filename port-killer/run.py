@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """
 Port Killer Tool - 快速启动脚本
 用于开发环境快速测试
@@ -6,6 +7,14 @@ Port Killer Tool - 快速启动脚本
 import sys
 import subprocess
 from pathlib import Path
+import os
+import io
+
+# 设置 UTF-8 编码
+if sys.stdout.encoding != 'utf-8':
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+
+os.chdir(Path(__file__).parent)
 
 def main():
     """快速启动脚本"""
@@ -21,9 +30,9 @@ def main():
     try:
         import customtkinter
         import psutil
-        print("✓ 依赖已安装")
+        print("[OK] 依赖已安装")
     except ImportError as e:
-        print(f"✗ 缺少依赖: {e}")
+        print(f"[ERROR] 缺少依赖: {e}")
         print("\n安装依赖:")
         print("  pip install -r requirements.txt")
         sys.exit(1)

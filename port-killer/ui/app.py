@@ -32,7 +32,7 @@ class PortKillerApp(ctk.CTk):
 
     def _setup_window(self):
         """配置窗口基本属性"""
-        self.title("Port Killer Tool - Java 开发助手")
+        self.title("Port Killer Tool - 开发服务助手")
         self.geometry("1200x800")
         self.minsize(1000, 700)
 
@@ -44,7 +44,7 @@ class PortKillerApp(ctk.CTk):
         # 标题
         title_label = ctk.CTkLabel(
             self,
-            text="Port Killer Tool - Java 开发助手",
+            text="Port Killer Tool - 开发服务助手",
             font=("Helvetica", 28, "bold"),
             text_color="#FFFFFF",
         )
@@ -98,7 +98,7 @@ class PortKillerApp(ctk.CTk):
 
         self.scan_java_btn = ctk.CTkButton(
             button_frame,
-            text="Scan Java",
+            text="Scan Services",
             command=self._on_scan_java_clicked,
             font=("Helvetica", 16),
             height=40,
@@ -110,7 +110,7 @@ class PortKillerApp(ctk.CTk):
 
         self.kill_all_java_btn = ctk.CTkButton(
             button_frame,
-            text="Kill All Java",
+            text="Kill All Services",
             command=self._on_kill_all_java_clicked,
             font=("Helvetica", 16),
             height=40,
@@ -285,21 +285,21 @@ class PortKillerApp(ctk.CTk):
         thread.start()
 
     def _scan_java_worker(self):
-        """后台线程：扫描 Java 服务"""
+        """后台线程：扫描开发服务"""
         try:
-            self.logger.info("========== 扫描 Java 服务 ==========")
+            self.logger.info("========== 扫描开发服务 ==========")
             services = self.process_service.scan_java_services()
 
             if not services:
-                self.logger.info("未发现 Java 服务")
+                self.logger.info("未发现开发服务")
                 return
 
-            self.logger.info(f"发现 {len(services)} 个 Java 服务:")
+            self.logger.info(f"发现 {len(services)} 个开发服务:")
 
             for service in services:
+                jar_display = service.jar_name if service.jar_name else service.process_name
                 self.logger.info(
-                    f"Port: {service.port}, PID: {service.pid}, "
-                    f"Process: {service.process_name}, Jar: {service.jar_name}"
+                    f"Port: {service.port:5d} | PID: {service.pid:6d} | {jar_display}"
                 )
 
             self.table_view.update_data(services)
@@ -327,9 +327,9 @@ class PortKillerApp(ctk.CTk):
         thread.start()
 
     def _kill_all_java_worker(self):
-        """后台线程：杀死所有 Java 服务"""
+        """后台线程：杀死所有开发服务"""
         try:
-            self.logger.info("========== 杀死所有 Java 服务 ==========")
+            self.logger.info("========== 杀死所有开发服务 ==========")
             success_count, fail_count = self.process_service.kill_all_java_services()
 
             self.logger.success(f"成功杀死 {success_count} 个进程")

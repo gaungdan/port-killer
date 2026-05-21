@@ -19,16 +19,18 @@ def extract_jar_name(cmdline: str) -> str:
     if not cmdline:
         return ""
 
-    # 匹配 -jar 后面的 jar 文件名
-    match = re.search(r'-jar\s+(?:.*[/\\])?([^\s]+\.jar)', cmdline, re.IGNORECASE)
+    # 匹配 -jar 后面的 jar 文件名（处理带空格的路径）
+    match = re.search(r'-jar\s+"?([^"\s]+\.jar)"?', cmdline, re.IGNORECASE)
     if match:
-        return match.group(1)
+        jar_path = match.group(1)
+        # 提取文件名（去掉路径）
+        jar_name = jar_path.split('\\')[-1].split('/')[-1]
+        return jar_name
 
     # 匹配主类名 (com.xxx.yyy.ZzzApplication 格式)
     match = re.search(r'(com\.[a-zA-Z0-9_.]+Application)\b', cmdline)
     if match:
         class_name = match.group(1)
-        # 提取最后一个点后的部分作为应用名
         app_name = class_name.split('.')[-1]
         return app_name
 
@@ -55,6 +57,30 @@ def is_java_process(process_name: str, cmdline: str) -> bool:
         return True
 
     if "java" in cmdline.lower():
+        return True
+
+    return False
+
+
+def is_dev_server_process(process_name: str, cmdline: str) -> bool:
+    """
+    判断是否为开发服务器进程（Node.js, Python, Ruby 等）
+
+    Args:
+        process_name: 进程名称
+        cmdline: 进程命令行
+
+    Returns:
+        是否为开发服务器进程
+    """
+    dev_processes = ["node.exe", "python.exe", "python", "ruby.exe", "go.exe"]
+
+    if process_name.lower() in dev_processes:
+        return True
+
+    # 检查命令行中的开发服务器关键字
+    keywords = ["ng serve", "npm start", "yarn start", "python -m", "rails server", "go run"]
+    if any(keyword.lower() in cmdline.lower() for keyword in keywords):
         return True
 
     return False
