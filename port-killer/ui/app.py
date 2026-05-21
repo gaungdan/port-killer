@@ -145,7 +145,11 @@ class PortKillerApp(ctk.CTk):
         content_frame.pack(pady=10, padx=20, fill="both", expand=True)
 
         # 表格视图
-        self.table_view = TableView(content_frame, on_double_click=self._on_table_double_click)
+        self.table_view = TableView(
+            content_frame,
+            on_double_click=self._on_table_double_click,
+            on_kill_click=self._on_table_kill_click,
+        )
         self.table_view.pack(fill="both", expand=True, pady=(0, 10))
 
         # 日志面板
@@ -387,6 +391,43 @@ class PortKillerApp(ctk.CTk):
                 self.logger.error(message)
 
             self._refresh_table()
+
+    def _on_table_kill_click(self, port_info: PortInfo):
+        """表格 Kill 按钮点击事件"""
+        if not port_info.pid:
+            self.logger.warning("无法杀死：进程 PID 为空")
+            return
+
+        if self.is_processing:
+            self.logger.warning("正在处理中，请稍候...")
+            return
+
+        self.is_processing = True
+
+        thread = threading.Thread(
+            target=self._kill_single_process_worker,
+            args=(port_info,),
+            daemon=True,
+        )
+        thread.start()
+
+    def _kill_single_process_worker(self, port_info: PortInfo):
+        """后台线程：杀死单个进程"""
+        try:
+            self.logger.info(f"杀死进程 - Port: {port_info.port}, PID: {port_info.pid}")
+            success, message = self.port_service.kill_process(port_info.pid)
+
+            if success:
+                self.logger.success(message)
+            else:
+                self.logger.error(message)
+
+            self.after(0, lambda: self._refresh_table())
+
+        except Exception as e:
+            self.logger.error(f"异常: {str(e)}")
+        finally:
+            self.is_processing = False
 
     def _refresh_table(self):
         """刷新表格数据"""

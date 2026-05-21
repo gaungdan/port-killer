@@ -10,9 +10,11 @@ from model.port_info import PortInfo
 class TableView(ctk.CTkFrame):
     """端口信息表格视图"""
 
-    def __init__(self, master, on_double_click: Optional[Callable[[PortInfo], None]] = None):
+    def __init__(self, master, on_double_click: Optional[Callable[[PortInfo], None]] = None,
+                 on_kill_click: Optional[Callable[[PortInfo], None]] = None):
         super().__init__(master)
         self.on_double_click = on_double_click
+        self.on_kill_click = on_kill_click
         self.data: List[PortInfo] = []
         self._create_widgets()
 
@@ -22,8 +24,8 @@ class TableView(ctk.CTkFrame):
         header_frame = ctk.CTkFrame(self, fg_color="#2B2B2B")
         header_frame.pack(fill="x", padx=0, pady=0)
 
-        headers = ["Port", "PID", "Process", "Jar", "Status", "Java", "SpringBoot"]
-        widths = [80, 80, 120, 150, 100, 60, 80]
+        headers = ["Port", "PID", "Process", "Jar", "Status", "Java", "SpringBoot", "Action"]
+        widths = [80, 80, 120, 150, 100, 60, 80, 80]
 
         for header, width in zip(headers, widths):
             label = ctk.CTkLabel(
@@ -92,6 +94,22 @@ class TableView(ctk.CTkFrame):
                 anchor="w",
             )
             label.pack(side="left", padx=5, pady=5)
+
+        kill_btn = ctk.CTkButton(
+            row_frame,
+            text="Kill",
+            command=lambda: self.on_kill_click(port_info) if self.on_kill_click else None,
+            font=("Helvetica", 12),
+            width=60,
+            height=28,
+            fg_color="#FF6B6B",
+            hover_color="#FF5252",
+            text_color="#FFFFFF",
+        )
+        kill_btn.pack(side="left", padx=5, pady=5)
+
+        if not port_info.pid:
+            kill_btn.configure(state="disabled", fg_color="#666666")
 
     def clear(self):
         """清空表格"""
