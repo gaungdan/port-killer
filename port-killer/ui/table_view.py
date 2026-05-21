@@ -25,7 +25,7 @@ class TableView(ctk.CTkFrame):
         header_frame.pack(fill="x", padx=0, pady=0)
 
         headers = ["Port", "PID", "Process", "Jar", "Status", "Java", "SpringBoot", "Action"]
-        widths = [80, 80, 120, 150, 100, 60, 80, 80]
+        widths = [80, 80, 120, 200, 100, 60, 80, 80]
 
         for header, width in zip(headers, widths):
             label = ctk.CTkLabel(
@@ -82,9 +82,9 @@ class TableView(ctk.CTkFrame):
             "Yes" if port_info.is_spring_boot else "No",
         ]
 
-        widths = [80, 80, 120, None, 100, 60, 80]
+        widths = [80, 80, 120, 200, 100, 60, 80]
 
-        for i, (text, width) in enumerate(zip(data, widths)):
+        for text, width in zip(data, widths):
             label = ctk.CTkLabel(
                 row_frame,
                 text=text,
@@ -93,10 +93,7 @@ class TableView(ctk.CTkFrame):
                 width=width,
                 anchor="w",
             )
-            if width is None:
-                label.pack(side="left", padx=5, pady=5, fill="x", expand=True)
-            else:
-                label.pack(side="left", padx=5, pady=5)
+            label.pack(side="left", padx=5, pady=5)
 
         kill_btn = ctk.CTkButton(
             row_frame,

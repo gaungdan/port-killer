@@ -316,19 +316,75 @@ class PortKillerApp(ctk.CTk):
             self.scan_java_btn.configure(state="normal")
 
     def _on_kill_all_java_clicked(self):
-        """Kill All Java 按钮点击事件"""
+        """Kill All Services 按钮点击事件"""
         if self.is_processing:
             self.logger.warning("正在处理中，请稍候...")
             return
 
-        self.is_processing = True
-        self.kill_all_java_btn.configure(state="disabled")
+        dialog = ctk.CTkToplevel(self)
+        dialog.title("确认杀死所有服务")
+        dialog.geometry("400x200")
+        dialog.resizable(False, False)
 
-        thread = threading.Thread(
-            target=self._kill_all_java_worker,
-            daemon=True,
+        # 居中显示
+        dialog.transient(self)
+        dialog.grab_set()
+        self.update_idletasks()
+        x = self.winfo_x() + (self.winfo_width() - 400) // 2
+        y = self.winfo_y() + (self.winfo_height() - 200) // 2
+        dialog.geometry(f"+{x}+{y}")
+
+        # 提示文本
+        label = ctk.CTkLabel(
+            dialog,
+            text="确认要杀死所有开发服务吗？\n\n此操作将终止所有正在运行的 Java 和开发服务进程。",
+            font=("Helvetica", 14),
+            text_color="#E0E0E0",
         )
-        thread.start()
+        label.pack(pady=20, padx=20)
+
+        # 按钮框架
+        button_frame = ctk.CTkFrame(dialog, fg_color="transparent")
+        button_frame.pack(pady=20)
+
+        def on_confirm():
+            dialog.destroy()
+            self.is_processing = True
+            self.kill_all_java_btn.configure(state="disabled")
+
+            thread = threading.Thread(
+                target=self._kill_all_java_worker,
+                daemon=True,
+            )
+            thread.start()
+
+        def on_cancel():
+            dialog.destroy()
+            self.logger.info("已取消杀死所有服务")
+
+        confirm_btn = ctk.CTkButton(
+            button_frame,
+            text="确认",
+            command=on_confirm,
+            font=("Helvetica", 14),
+            width=100,
+            height=40,
+            fg_color="#FF6B6B",
+            hover_color="#FF5252",
+        )
+        confirm_btn.pack(side="left", padx=10)
+
+        cancel_btn = ctk.CTkButton(
+            button_frame,
+            text="取消",
+            command=on_cancel,
+            font=("Helvetica", 14),
+            width=100,
+            height=40,
+            fg_color="#666666",
+            hover_color="#555555",
+        )
+        cancel_btn.pack(side="left", padx=10)
 
     def _kill_all_java_worker(self):
         """后台线程：杀死所有开发服务"""
