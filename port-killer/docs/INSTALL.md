@@ -46,33 +46,13 @@ python main.py
 
 ### 打包步骤
 
-#### Windows 用户（推荐）
+双击运行 `build.bat` 脚本，脚本会自动：
 
-双击运行 `build.bat` 脚本：
-
-```bash
-build.bat
-```
-
-脚本会自动：
-1. 检查并安装 PyInstaller
-2. 清理旧的构建文件
-3. 打包为单文件 EXE
-4. 输出到 `dist/Port Killer Tool.exe`
-
-#### 手动打包
-
-```bash
-# 1. 安装 PyInstaller
-pip install pyinstaller
-
-# 2. 打包
-pyinstaller --onefile --windowed ^
-    --name "Port Killer Tool" ^
-    main.py
-
-# 3. EXE 文件在 dist 目录中
-```
+1. 检查 Python 环境
+2. 检查并安装依赖
+3. 清理旧的构建文件
+4. 打包为单文件 EXE
+5. 输出到 `dist/Port Killer Tool.exe`
 
 ## 使用教程
 
@@ -132,9 +112,9 @@ pyinstaller --onefile --windowed ^
 
 **解决**：
 ```bash
-# 重新打包，添加详细信息
-pyinstaller --onefile --windowed --console main.py
-# 查看控制台输出的错误信息
+# 重新打包
+build.bat
+# 查看 build 目录下的错误日志
 ```
 
 ### Q3: 如何卸载应用
@@ -148,17 +128,14 @@ pyinstaller --onefile --windowed --console main.py
 **步骤**：
 1. 准备 256x256 像素的 `.ico` 文件
 2. 放在项目根目录，命名为 `icon.ico`
-3. 重新打包：
-   ```bash
-   pyinstaller --onefile --windowed --icon=icon.ico main.py
-   ```
+3. 重新打包：`build.bat`
 
 ### Q5: 打包后的 EXE 很大（100+ MB）
 
 **原因**：包含了完整的 Python 运行时
 
 **优化方案**：
-- 使用 UPX 压缩（可减小 30-50%）
+- PyInstaller 默认已启用 UPX 压缩
 - 或使用 Nuitka 编译（更复杂但效果更好）
 
 ## 系统要求
@@ -177,26 +154,6 @@ pyinstaller --onefile --windowed --console main.py
 - 杀死进程：< 1 秒
 - 内存占用：< 100 MB
 
-## 技术支持
-
-如遇问题，请检查：
-
-1. **Python 版本**
-   ```bash
-   python --version
-   ```
-
-2. **依赖安装**
-   ```bash
-   pip list | findstr customtkinter
-   ```
-
-3. **权限检查**
-   - 以管理员身份运行
-
-4. **日志信息**
-   - 查看应用内的日志输出
-
 ## 更新日志
 
 ### v1.0 (2024-05-21)
@@ -205,6 +162,8 @@ pyinstaller --onefile --windowed --console main.py
 - ✅ 自动识别进程名称
 - ✅ 防重复杀死
 - ✅ 现代化 UI
+- ✅ 端口表格展示
+- ✅ 实时日志面板
 
 ---
 
