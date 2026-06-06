@@ -86,16 +86,19 @@ python run.py
 
 ## 打包为 EXE
 
-### 方法 1：使用 PyInstaller（推荐）
+### 方法 1：一键打包（推荐）
 
 ```bash
-pip install pyinstaller
-pyinstaller --onefile --windowed --name PortKiller main.py
+pyinstaller --onefile --windowed --name "Port Killer Tool" --icon=icon.ico main.py
 ```
+
+生成的 EXE 文件位于 `dist\Port Killer Tool.exe`。
+
+> **注意**：`icon.ico` 必须是真正的 ICO 格式文件，不能是 PNG/JPG 改后缀，否则图标不会生效。
 
 ### 方法 2：使用 build.bat
 
-双击运行 `build.bat` 文件即可自动打包。
+双击运行 `build.bat` 文件即可自动打包（已内置上述命令及虚拟环境创建、依赖安装等完整流程）。
 
 生成的 EXE 文件位于 `dist/` 目录下。
 

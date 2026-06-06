@@ -98,8 +98,16 @@ pyinstaller --onefile --windowed --icon=icon.ico main.py
 
 参数说明：
 - `--onefile` - 打包为单个 EXE 文件
+
 - `--windowed` - 隐藏控制台窗口
+
 - `--icon=icon.ico` - 设置应用图标（可选）
+
+```bash
+pyinstaller --onefile --windowed --name "Port Killer Tool" --icon=icon.ico main.py
+```
+
+  
 
 #### 3. 输出位置
 

@@ -84,16 +84,19 @@ python run.py
 
 ## Packaging as EXE
 
-### Method 1: Using PyInstaller (Recommended)
+### Method 1: One-Click Packaging (Recommended)
 
 ```bash
-pip install pyinstaller
-pyinstaller --onefile --windowed --name PortKiller main.py
+pyinstaller --onefile --windowed --name "Port Killer Tool" --icon=icon.ico main.py
 ```
+
+The generated EXE will be at `dist\Port Killer Tool.exe`.
+
+> **Note**: `icon.ico` must be a genuine ICO format file — not a renamed PNG/JPG — otherwise the icon won't apply.
 
 ### Method 2: Using build.bat
 
-Double-click the `build.bat` file to automatically package the application.
+Double-click the `build.bat` file to automatically package the application (includes virtual environment creation, dependency installation, and the full packaging workflow).
 
 The generated EXE file will be located in the `dist/` directory.
 
