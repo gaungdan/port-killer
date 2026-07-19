@@ -43,7 +43,7 @@ jobs:
             --hidden-import PIL.Image \
             --hidden-import PIL._tkinter_finder \
             --collect-all customtkinter \
-            --distpath ./dist --workpath ./build --specpath ./build \
+            --distpath ./dist --workpath ./build --specpath . \
             main.py
           ls -la dist/
 
