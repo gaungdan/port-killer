@@ -2,7 +2,10 @@
 端口服务模块
 负责端口查询、PID 提取和进程杀死逻辑
 """
-from typing import List, Set, Optional
+from typing import List, Optional, Set, Tuple
+
+import psutil
+
 from model.port_info import PortInfo
 from service.process_service import ProcessService
 from utils.cmd_utils import CommandExecutor
@@ -16,28 +19,41 @@ class PortService:
 
     def parse_ports(self, port_input: str) -> List[int]:
         """解析端口输入字符串"""
-        ports = []
-        try:
-            for port_str in port_input.split(','):
-                port = int(port_str.strip())
-                if 0 < port < 65536:
-                    ports.append(port)
-        except ValueError:
-            pass
+        ports, _ = self.parse_port_input(port_input)
         return ports
+
+    def parse_port_input(self, port_input: str) -> Tuple[List[int], List[str]]:
+        """解析端口输入，返回合法端口和非法输入片段"""
+        ports = []
+        invalid_tokens = []
+        seen_ports = set()
+
+        for port_str in port_input.split(','):
+            token = port_str.strip()
+            if not token:
+                continue
+
+            try:
+                port = int(token)
+            except ValueError:
+                invalid_tokens.append(token)
+                continue
+
+            if 0 < port < 65536:
+                if port not in seen_ports:
+                    ports.append(port)
+                    seen_ports.add(port)
+            else:
+                invalid_tokens.append(token)
+
+        return ports, invalid_tokens
 
     def query_port(self, port: int) -> PortInfo:
         """查询端口占用情况，返回 PortInfo 对象"""
-        returncode, stdout, stderr = CommandExecutor.execute_netstat(port)
-
         port_info = PortInfo(port=port)
 
-        if returncode != 0 or not stdout.strip():
-            port_info.occupied = False
-            port_info.status = "UNOCCUPIED"
-            return port_info
+        pid = self._find_listening_pid(port)
 
-        pid = self._extract_pid(stdout)
         if pid is None:
             port_info.occupied = False
             port_info.status = "UNOCCUPIED"
@@ -55,20 +71,23 @@ class PortService:
 
         return port_info
 
-    def _extract_pid(self, netstat_output: str) -> Optional[int]:
-        """从 netstat 输出中提取 PID，只处理 LISTENING 状态"""
-        lines = netstat_output.strip().split('\n')
-        for line in lines:
-            if "LISTENING" not in line:
+    def _find_listening_pid(self, port: int) -> Optional[int]:
+        """查找精确监听指定本地端口的 PID"""
+        try:
+            connections = psutil.net_connections(kind="inet")
+        except (psutil.AccessDenied, OSError):
+            return None
+
+        for conn in connections:
+            if conn.status != psutil.CONN_LISTEN:
                 continue
 
-            parts = line.split()
-            if len(parts) >= 5:
-                try:
-                    pid = int(parts[-1])
-                    return pid
-                except ValueError:
-                    continue
+            if not conn.laddr or conn.laddr.port != port:
+                continue
+
+            if conn.pid is not None:
+                return conn.pid
+
         return None
 
     def _extract_jar_name(self, cmdline: str) -> str:

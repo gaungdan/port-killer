@@ -2,7 +2,9 @@
 测试脚本：验证 scan_java_services 是否能正确扫描所有 Java 端口
 """
 import sys
-sys.path.insert(0, '/d/develop/python/port-killer')
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from service.process_service import ProcessService
 

@@ -16,6 +16,11 @@ from model.port_info import PortInfo
 class PortKillerApp(ctk.CTk):
     """Port Killer 应用主窗口"""
 
+    WINDOW_WIDTH_RATIO = 0.5
+    WINDOW_HEIGHT_RATIO = 0.7
+    MIN_WINDOW_WIDTH_RATIO = 0.45
+    MIN_WINDOW_HEIGHT_RATIO = 0.45
+
     def __init__(self):
         super().__init__()
 
@@ -33,11 +38,26 @@ class PortKillerApp(ctk.CTk):
     def _setup_window(self):
         """配置窗口基本属性"""
         self.title("Port Killer Tool - 开发服务助手")
-        self.geometry("1200x800")
-        self.minsize(1000, 700)
+        self._set_responsive_window_size()
 
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
+
+    def _set_responsive_window_size(self):
+        """按屏幕比例设置默认窗口尺寸并居中显示"""
+        screen_width = self.winfo_screenwidth()
+        screen_height = self.winfo_screenheight()
+
+        width = int(screen_width * self.WINDOW_WIDTH_RATIO)
+        height = int(screen_height * self.WINDOW_HEIGHT_RATIO)
+        min_width = int(screen_width * self.MIN_WINDOW_WIDTH_RATIO)
+        min_height = int(screen_height * self.MIN_WINDOW_HEIGHT_RATIO)
+
+        x = max((screen_width - width) // 2, 0)
+        y = max((screen_height - height) // 2, 0)
+
+        self.geometry(f"{width}x{height}+{x}+{y}")
+        self.minsize(min_width, min_height)
 
     def _create_widgets(self):
         """创建所有 UI 组件"""
@@ -157,11 +177,17 @@ class PortKillerApp(ctk.CTk):
         self.log_panel.pack(fill="both", expand=True)
 
         # 设置日志回调
-        self.logger.set_callback(self.log_panel.log)
+        self.logger.set_callback(
+            lambda message: self.after(0, lambda: self.log_panel.log(message))
+        )
 
     def _setup_layout(self):
         """配置布局权重"""
         pass
+
+    def _configure_on_main(self, widget, **kwargs):
+        """在主线程更新 Tk 控件状态"""
+        self.after(0, lambda: widget.configure(**kwargs))
 
     def _on_kill_clicked(self):
         """Kill Port 按钮点击事件"""
@@ -187,11 +213,14 @@ class PortKillerApp(ctk.CTk):
     def _kill_ports_worker(self, port_input: str):
         """后台线程：处理杀死端口"""
         try:
-            ports = self.port_service.parse_ports(port_input)
+            ports, invalid_tokens = self.port_service.parse_port_input(port_input)
 
             if not ports:
                 self.logger.error("无效的端口号")
                 return
+
+            if invalid_tokens:
+                self.logger.warning(f"已跳过无效端口: {', '.join(invalid_tokens)}")
 
             for port in ports:
                 self.logger.info(f"处理端口: {port}")
@@ -217,7 +246,7 @@ class PortKillerApp(ctk.CTk):
             self.logger.error(f"异常: {str(e)}")
         finally:
             self.is_processing = False
-            self.kill_btn.configure(state="normal")
+            self._configure_on_main(self.kill_btn, state="normal")
 
     def _on_refresh_clicked(self):
         """Refresh 按钮点击事件"""
@@ -243,11 +272,14 @@ class PortKillerApp(ctk.CTk):
     def _refresh_ports_worker(self, port_input: str):
         """后台线程：刷新端口状态"""
         try:
-            ports = self.port_service.parse_ports(port_input)
+            ports, invalid_tokens = self.port_service.parse_port_input(port_input)
 
             if not ports:
                 self.logger.error("无效的端口号")
                 return
+
+            if invalid_tokens:
+                self.logger.warning(f"已跳过无效端口: {', '.join(invalid_tokens)}")
 
             self.logger.info("========== 端口状态刷新 ==========")
 
@@ -271,7 +303,7 @@ class PortKillerApp(ctk.CTk):
             self.logger.error(f"异常: {str(e)}")
         finally:
             self.is_processing = False
-            self.refresh_btn.configure(state="normal")
+            self._configure_on_main(self.refresh_btn, state="normal")
 
     def _on_scan_java_clicked(self):
         """Scan Java 按钮点击事件"""
@@ -313,7 +345,7 @@ class PortKillerApp(ctk.CTk):
             self.logger.error(f"异常: {str(e)}")
         finally:
             self.is_processing = False
-            self.scan_java_btn.configure(state="normal")
+            self._configure_on_main(self.scan_java_btn, state="normal")
 
     def _on_kill_all_java_clicked(self):
         """Kill All Services 按钮点击事件"""
@@ -403,7 +435,7 @@ class PortKillerApp(ctk.CTk):
             self.logger.error(f"异常: {str(e)}")
         finally:
             self.is_processing = False
-            self.kill_all_java_btn.configure(state="normal")
+            self._configure_on_main(self.kill_all_java_btn, state="normal")
 
     def _on_auto_refresh_toggled(self):
         """自动刷新开关"""
@@ -439,14 +471,7 @@ class PortKillerApp(ctk.CTk):
         """表格双击事件"""
         if port_info.pid:
             self.logger.info(f"双击杀死 PID: {port_info.pid}")
-            success, message = self.port_service.kill_process(port_info.pid)
-
-            if success:
-                self.logger.success(message)
-            else:
-                self.logger.error(message)
-
-            self._refresh_table()
+            self._on_table_kill_click(port_info)
 
     def _on_table_kill_click(self, port_info: PortInfo):
         """表格 Kill 按钮点击事件"""
@@ -478,7 +503,7 @@ class PortKillerApp(ctk.CTk):
             else:
                 self.logger.error(message)
 
-            self.after(0, lambda: self._refresh_table())
+            self._refresh_table()
 
         except Exception as e:
             self.logger.error(f"异常: {str(e)}")

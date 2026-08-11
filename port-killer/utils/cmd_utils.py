@@ -35,20 +35,6 @@ class CommandExecutor:
             return -1, "", str(e)
 
     @staticmethod
-    def execute_netstat(port: int) -> Tuple[int, str, str]:
-        """
-        执行 netstat 命令查询端口占用
-
-        Args:
-            port: 端口号
-
-        Returns:
-            (返回码, 标准输出, 标准错误)
-        """
-        command = f"netstat -ano | findstr :{port}"
-        return CommandExecutor.execute(command)
-
-    @staticmethod
     def execute_taskkill(pid: int) -> Tuple[int, str, str]:
         """
         执行 taskkill 命令杀死进程
